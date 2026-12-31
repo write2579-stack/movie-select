@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>영화 뽑기 자판기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+/* ▶ 꼭 바꿀 곳: Apps Script 웹 앱 배포 후 받은 주소(…/exec)를 따옴표 안에 붙여 넣으세요. */
+const API_URL = '';
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe9c7,#1b0f12);--ink:light-dark(#2a1215,#fbe9df);--body:#d7262e;--body2:#a3141c;--glass:light-dark(#fff8ec,#2b1a1d);--slot:light-dark(#ffffff,#3a2428);--accent:#ffc21a;--muted:light-dark(#7a4a40,#c9a79c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+header.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px}
+header.top h1{font-size:clamp(34px,6vw,52px);color:var(--body)}
+header.top p{margin:0;color:var(--muted)}
+
+.machine{background:linear-gradient(180deg,var(--body),var(--body2));border-radius:28px 28px 16px 16px;padding:18px;box-shadow:0 18px 0 -6px #0003,inset 0 -8px 0 #0002}
+.sign{background:#2a1215;color:var(--accent);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.sign h2{font-size:28px}
+.sign span{font-size:14px;color:#ffe9c7}
+.glass{background:var(--glass);border-radius:14px;padding:12px;min-height:260px;box-shadow:inset 0 4px 14px #0003;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
+.item{background:var(--slot);border-radius:10px;padding:10px 32px 18px 10px;position:relative;font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere;box-shadow:0 2px 0 #0002;border-bottom:6px solid #c9c2b8;transition:transform .12s,background .12s}
+.item .no{display:block;font-size:12px;font-weight:800;color:var(--body);margin-bottom:2px}
+.item button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:18px;line-height:1}
+.item button:hover{background:#0001;color:var(--body)}
+.item.hot{background:var(--accent);color:#2a1215;transform:translateY(-3px)}
+.item.hot .no{color:#2a1215}
+.empty{grid-column:1/-1;align-self:center;text-align:center;color:var(--muted);padding:60px 10px}
+
+.panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:14px}
+.panel input{height:48px;border-radius:10px;border:0;padding:0 14px;font-size:16px;background:#fff;color:#2a1215}
+.panel .add{height:48px;border:0;border-radius:10px;padding:0 18px;background:#2a1215;color:#fff;font-weight:800}
+.draw{grid-column:1/-1;height:64px;border:0;border-radius:14px;background:var(--accent);color:#2a1215;font-family:"Do Hyeon",sans-serif;font-size:28px;box-shadow:0 6px 0 #b88700;transition:transform .08s,box-shadow .08s}
+.draw:active{transform:translateY(4px);box-shadow:0 2px 0 #b88700}
+.draw:disabled,.add:disabled{opacity:.5;cursor:not-allowed}
+.msg{grid-column:1/-1;min-height:1.4em;margin:0;color:#ffe9c7;font-size:14px}
+.tray{margin-top:14px;background:#2a1215;border-radius:12px;height:22px;box-shadow:inset 0 6px 8px #000a}
+
+aside{display:grid;gap:20px}
+.out h2,.hist h2{font-size:26px;margin-bottom:10px}
+.ticket{background:var(--accent);color:#2a1215;border-radius:12px;padding:22px 20px;min-height:150px;display:grid;align-content:center;gap:6px;-webkit-mask:radial-gradient(circle 12px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 12px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket small{font-weight:800;font-size:13px}
+.ticket strong{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:clamp(30px,5vw,42px);line-height:1.1;overflow-wrap:anywhere}
+.ticket.idle{background:var(--glass);color:var(--muted);border:2px dashed var(--muted)}
+.ticket.drop{animation:drop .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+.hist ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.hist li{display:flex;align-items:center;gap:8px;background:var(--glass);border-radius:10px;padding:6px 6px 6px 12px}
+.hist li span{flex:1;overflow-wrap:anywhere}
+.hist li em{font-style:normal;font-size:12px;color:var(--muted)}
+.hist li button,.tools button{border:0;border-radius:8px;min-height:36px;padding:0 10px;background:transparent;color:var(--body);font-weight:600;font-size:14px}
+.hist li button:hover,.tools button:hover{background:#d7262e1a}
+.hist .none{color:var(--muted);font-size:14px;background:none}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools button{border:1.5px solid currentColor}
+.confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.confirm.on{display:flex}
+.sync{font-size:13px;color:var(--muted)}
+
+.gate{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:9}
+.gate.on{display:grid}
+.gate form{background:var(--bg);border-radius:18px;padding:24px;max-width:360px;width:100%;display:grid;gap:12px}
+.gate h2{font-size:28px;color:var(--body)}
+.gate p{margin:0;font-size:14px;color:var(--muted)}
+.gate input{height:48px;border-radius:10px;border:2px solid var(--muted);padding:0 14px;font-size:16px;background:#fff;color:#2a1215}
+.gate button{height:48px;border:0;border-radius:10px;background:var(--body);color:#fff;font-weight:800}
+.gate .err{color:var(--body);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <h1>영화 뽑기 자판기</h1>
+  <p>모임 모두가 같은 자판기를 써요.</p>
+</header>
+
+<section class="machine" aria-label="자판기">
+  <div class="sign"><h2>CINEMA</h2><span id="count">불러오는 중…</span></div>
+  <div class="glass" id="glass" aria-live="polite"><p class="empty">자판기를 불러오는 중이에요…</p></div>
+  <form class="panel" id="form">
+    <input id="title" type="text" placeholder="영화 제목 입력" autocomplete="off" maxlength="80" aria-label="영화 제목">
+    <button class="add" id="addBtn" type="submit">넣기</button>
+    <button class="draw" id="draw" type="button" disabled>영화 뽑기</button>
+    <p class="msg" id="msg"></p>
+  </form>
+  <div class="tray" aria-hidden="true"></div>
+</section>
+
+<aside>
+  <section class="out">
+    <h2>배출구</h2>
+    <div class="ticket idle" id="ticket"><small>오늘의 영화</small><strong>아직 안 뽑았어요</strong></div>
+  </section>
+  <section class="hist">
+    <h2>뽑힌 영화</h2>
+    <ol id="hist"></ol>
+  </section>
+  <div class="tools">
+    <button type="button" id="refreshBtn">새로고침</button>
+    <button type="button" id="clearBtn">자판기 비우기</button>
+    <button type="button" id="resetBtn">기록 지우기</button>
+  </div>
+  <div class="confirm" id="confirm"><span id="confirmText"></span><div class="tools"><button type="button" id="yes">확인</button><button type="button" id="no">취소</button></div></div>
+  <p class="sync" id="sync"></p>
+</aside>
+</main>
+
+<div class="gate" id="gate">
+  <form id="gateForm">
+    <h2>모임 암호</h2>
+    <p>운영진에게 받은 암호를 입력해 주세요. 이 기기에서는 한 번만 입력하면 돼요.</p>
+    <input id="pass" type="password" autocomplete="current-password" aria-label="모임 암호">
+    <p class="err" id="gateErr"></p>
+    <button type="submit">들어가기</button>
+  </form>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY_STORE = 'movie-vending-key';
+let key = '';
+try { key = localStorage.getItem(KEY_STORE) || ''; } catch (e) {}
+let st = { items: [], picked: [] };
+let busy = false, pending = null, loaded = false;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = t => { $('msg').textContent = t; };
+
+async function api(action, title) {
+  if (!API_URL) throw new Error('index.html의 API_URL이 비어 있어요. README를 참고해 주세요.');
+  const q = new URLSearchParams({ action, key });
+  if (title != null) q.set('title', title);
+  const res = await fetch(API_URL + '?' + q.toString());
+  const data = await res.json();
+  if (!data.ok) {
+    if (/암호/.test(data.error || '')) { askKey(data.error); }
+    throw new Error(data.error || '요청에 실패했어요.');
+  }
+  st = { items: data.items || [], picked: data.picked || [] };
+  loaded = true;
+  $('sync').textContent = '마지막 동기화 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  return data;
+}
+
+function render() {
+  const g = $('glass');
+  if (!loaded) return;
+  g.innerHTML = st.items.length
+    ? st.items.map((t, i) => `<div class="item" data-i="${i}"><span class="no">${String.fromCharCode(65 + Math.floor(i / 9) % 26)}${i % 9 + 1}</span>${esc(t)}<button type="button" data-del="${i}" aria-label="${esc(t)} 빼기">×</button></div>`).join('')
+    : '<p class="empty">자판기가 비어 있어요.<br>아래에 영화 제목을 넣어 주세요.</p>';
+  $('count').textContent = st.items.length + '편 대기 중';
+  $('draw').disabled = busy || !st.items.length;
+  $('addBtn').disabled = busy;
+  $('hist').innerHTML = st.picked.length
+    ? st.picked.map((p, i) => `<li><span>${esc(p.title)} <em>${esc(p.at)}</em></span><button type="button" data-back="${i}">다시 넣기</button></li>`).join('')
+    : '<li class="none">아직 없어요</li>';
+}
+
+async function run(action, title, okMsg) {
+  if (busy) return;
+  busy = true; render();
+  try { await api(action, title); if (okMsg) say(okMsg); }
+  catch (e) { say(e.message); }
+  finally { busy = false; render(); }
+}
+
+function askKey(err) {
+  $('gateErr').textContent = err && key ? err : '';
+  $('gate').classList.add('on');
+  setTimeout(() => $('pass').focus(), 50);
+}
+$('gateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  key = $('pass').value.trim();
+  if (!key) return;
+  try { localStorage.setItem(KEY_STORE, key); } catch (e2) {}
+  $('gate').classList.remove('on');
+  await run('list');
+});
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('title').value.trim();
+  if (!t) return;
+  $('title').value = ''; $('title').focus();
+  run('add', t, `"${t}" 추가!`);
+});
+
+$('glass').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const t = st.items[+b.dataset.del];
+  run('remove', t, `"${t}"을(를) 뺐어요.`);
+});
+
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('[data-back]'); if (!b) return;
+  const t = st.picked[+b.dataset.back].title;
+  run('restore', t, `"${t}"을(를) 자판기에 다시 넣었어요.`);
+});
+
+$('refreshBtn').addEventListener('click', () => run('list', null, '최신 목록을 불러왔어요.'));
+
+$('draw').addEventListener('click', async () => {
+  if (busy || !st.items.length) return;
+  busy = true; render(); say('뽑는 중…');
+  const local = st.items.slice();
+  const n = local.length;
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let cur = Math.floor(Math.random() * n), spinning = true, delay = 70;
+  const light = i => {
+    document.querySelectorAll('.item.hot').forEach(x => x.classList.remove('hot'));
+    const el = document.querySelector(`.item[data-i="${i}"]`); if (el) el.classList.add('hot');
+  };
+  const spin = () => { if (!spinning) return; cur = (cur + 1 + Math.floor(Math.random() * Math.max(n - 1, 1))) % n; light(cur); setTimeout(spin, delay); };
+  if (!reduce && n > 1) spin();
+  let data;
+  try { data = await api('draw'); }
+  catch (e) { spinning = false; busy = false; render(); say(e.message); return; }
+  spinning = false;
+  const win = local.indexOf(data.winner);
+  if (!reduce && n > 1 && win >= 0) {
+    let k = 0;
+    await new Promise(done => {
+      const slow = () => {
+        k++;
+        cur = k >= 8 ? win : (cur + 1) % n;
+        light(cur);
+        if (k >= 8) setTimeout(done, 500); else setTimeout(slow, 90 + k * k * 12);
+      };
+      slow();
+    });
+  }
+  busy = false; render();
+  const tk = $('ticket');
+  tk.className = 'ticket'; void tk.offsetWidth; tk.className = 'ticket drop';
+  tk.innerHTML = `<small>오늘의 영화</small><strong>${esc(data.winner)}</strong>`;
+  say(st.items.length ? `"${data.winner}" 당첨! 자판기에 ${st.items.length}편 남았어요.` : `"${data.winner}" 당첨! 자판기가 비었어요.`);
+});
+
+function ask(text, fn) { pending = fn; $('confirmText').textContent = text; $('confirm').classList.add('on'); }
+$('no').addEventListener('click', () => { pending = null; $('confirm').classList.remove('on'); });
+$('yes').addEventListener('click', () => { const f = pending; pending = null; $('confirm').classList.remove('on'); if (f) f(); });
+$('clearBtn').addEventListener('click', () => { if (st.items.length && !busy) ask(`자판기의 영화 ${st.items.length}편을 모두 뺄까요? 모든 멤버의 자판기에서 사라져요.`, () => run('clear', null, '자판기를 비웠어요.')); });
+$('resetBtn').addEventListener('click', () => { if (st.picked.length && !busy) ask('뽑힌 영화 기록을 모두 지울까요?', () => run('resetHistory', null, '기록을 지웠어요.')); });
+
+setInterval(() => { if (!busy && key && document.visibilityState === 'visible') api('list').then(render).catch(() => {}); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && key && !busy) api('list').then(render).catch(() => {}); });
+
+if (!API_URL) { $('count').textContent = '설정 필요'; $('glass').innerHTML = '<p class="empty">index.html의 API_URL이 비어 있어요.<br>README의 설정 방법을 따라 주세요.</p>'; }
+else if (!key) askKey();
+else run('list');
+}
+</script>
+</body>
+</html>
